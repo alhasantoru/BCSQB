@@ -33,6 +33,12 @@ h2{margin:26px 0 10px;font-size:20px}.note{color:#f5c86b;font-size:13px}
 .toggle button.on{background:#ff3b4c;border-color:#ff3b4c;color:#fff}
 footer{text-align:center;color:#66738a;font-size:13px;padding:24px 10px;line-height:1.7}
 .hidden{display:none}
+.countRow{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+.chip{flex:1;min-width:56px;padding:12px 6px;border-radius:12px;border:1px solid #2c3850;background:#10151f;color:#eef1f6;font:inherit;font-weight:700;cursor:pointer}
+.chip.on{background:#ff3b4c;border-color:#ff3b4c;color:#fff}
+.customRow{display:flex;gap:8px;align-items:center;margin:0 0 12px}
+.customRow label{color:#9aa6b8}
+.customRow input{flex:1;min-width:0;padding:12px;border-radius:12px;border:1px solid #2c3850;background:#10151f;color:#eef1f6;font:inherit;font-weight:700;text-align:center}
 </style></head><body><div class="wrap" id="app"></div>
 <footer>BCS Question Bank • ১০ম–৫১তম BCS প্রিলিমিনারি • ১৯তম (৫০টি) ও ৩২তম (২০টি) আংশিক সেট<br>উত্তর ও ব্যাখ্যা সংগৃহীত উৎস অনুযায়ী — ভুল থাকলে মূল প্রশ্নের সাথে মিলিয়ে নিন।</footer>
 <script>
@@ -45,7 +51,10 @@ function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&l
 function seeded(seed){let x=seed>>>0;return()=>{x=(x*1664525+1013904223)>>>0;return x/4294967296}}
 function shuffle(a,rnd){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
 function todayKey(){const d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()}
-function dailySet(){let h=0;for(const c of todayKey())h=(h*31+c.charCodeAt(0))>>>0;return shuffle(ROWS.map((_,i)=>i),seeded(h)).slice(0,20)}
+function dailySet(n){n=Math.max(5,Math.min(200,Math.floor(n)||20));let h=0;for(const c of todayKey())h=(h*31+c.charCodeAt(0))>>>0;return shuffle(ROWS.map((_,i)=>i),seeded(h)).slice(0,n)}
+let mixCount=Math.max(5,Math.min(200,store.get('mixCount',20)||20));
+function setMix(n){mixCount=Math.max(5,Math.min(200,Math.floor(n)||20));store.set('mixCount',mixCount);document.querySelectorAll('.chip').forEach(c=>c.classList.toggle('on',+c.dataset.n===mixCount));const inp=document.getElementById('mixCustom');if(inp&&+inp.value!==mixCount)inp.value=mixCount;const b=document.getElementById('mixStart');if(b)b.textContent='📅 আজকের মিক্সড '+bn(mixCount)+'টা প্রশ্ন শুরু করুন'}
+function startMixed(){startExam(dailySet(mixCount),'আজকের মিক্সড '+bn(mixCount)+'টা')}
 const subjCounts={},bcsCounts={};
 ROWS.forEach(r=>{subjCounts[r[2]]=(subjCounts[r[2]]||0)+1;bcsCounts[r[0]]=(bcsCounts[r[0]]||0)+1});
 function streak(){const days=store.get('days',[]);let s=0;const d=new Date();if(!days.includes(todayKey()))d.setDate(d.getDate()-1);while(true){const k=d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate();if(days.includes(k)){s++;d.setDate(d.getDate()-1)}else break}return s}
@@ -57,7 +66,10 @@ function home(){
  <div class="stat"><b>${bn(Object.keys(bcsCounts).length)}</b><small>টি BCS</small></div>
  <div class="stat"><b>${bn(streak())} দিন</b><small>ধারাবাহিকতা</small></div>
  <div class="stat"><b>${bn(acc)}%</b><small>সঠিকের হার</small></div></div></header>
- <button class="btn" onclick="startExam(dailySet(),'আজকের মিক্সড ২০')">📅 আজকের মিক্সড ২০টা প্রশ্ন</button>
+ <div class="card"><b>📅 আজকের মিক্সড প্র্যাকটিস</b><div class="muted" style="margin-top:4px">কয়টা প্রশ্ন নিয়ে পরীক্ষা দেবেন, বেছে নিন</div>
+ <div class="countRow">${[10,20,30,50,100].map(n=>`<button class="chip${n===mixCount?' on':''}" data-n="${n}" onclick="setMix(${n})">${bn(n)}টা</button>`).join('')}</div>
+ <div class="customRow"><label for="mixCustom">নিজের মতো:</label><input id="mixCustom" type="number" min="5" max="200" step="1" value="${mixCount}" onchange="setMix(this.value)" oninput="if(this.value)setMix(this.value)"><span class="muted">টা (৫–২০০)</span></div>
+ <button class="btn" id="mixStart" onclick="startMixed()">📅 আজকের মিক্সড ${bn(mixCount)}টা প্রশ্ন শুরু করুন</button></div>
  ${mistakes.length?`<div style="height:10px"></div><button class="btn btn2" onclick="startExam(store.get('mistakes',[]).slice(0,50),'ভুলের খাতা')">📕 ভুলের খাতা (${bn(mistakes.length)}টি)</button>`:''}
  <h2>বিষয়ভিত্তিক প্র্যাকটিস (২০টা করে)</h2><div class="grid">
  ${SUBJECTS.map((s,i)=>`<button class="tile" onclick="subjectExam(${i})"><b>${esc(s)}</b><small>${bn(subjCounts[i]||0)}টি প্রশ্ন</small></button>`).join('')}
